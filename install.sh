@@ -546,7 +546,7 @@ SYSTEM_PKGS=(
 )
 
 PKGS_32BIT=(
-    libpulse0:i386 libopenal1:i386 mangohud:i386 wine32:i386
+    libpulse0:i386 libopenal1:i386 mangohud:i386 
     libgamemode0:i386 libgamemodeauto0:i386
     libpipewire-0.3-0t64:i386 pipewire-alsa:i386 libasound2-plugins:i386
     libxrandr2:i386 libxrender1:i386
