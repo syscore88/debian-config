@@ -390,7 +390,7 @@ show_progress 1 $TOTAL_STEPS "$MSG_PHASE_1"
 TO_REMOVE=(
 konqueror plasma-browser-integration plasma-vault
 plasma-thunderbolt dragonplayer transmission-qt
-evolution evolution-ews evolution-data-server
+evolution evolution-ews
 evolution-bogofilter evolution-spamassassin
 transmission-gtk pragha elisa kontact kmail kontrast plasma-welcome
 kaddressbook cosmic-player kdepim-runtime akonadi-server akregator
@@ -399,52 +399,12 @@ gnome-maps gnome-weather gnome-calendar gnome-clocks gnome-music
 parole rhythmbox showtime kwalletmanager totem exaile mpv juk
 )
 
-CORE_PKGS=(sudo systemd network-manager plasma-desktop plasma-workspace
-           gnome-shell gnome-session gdm3 plasma-login-manager cosmic-session xwayland sudo)
-CORE_RE="^($(IFS='|'; echo "${CORE_PKGS[*]}"))\$"
-TO_REMOVE_RE="^($(IFS='|'; echo "${TO_REMOVE[*]}"))\$"
-
-would_remove_core() {
-    local removed
-    removed="$(apt_get -s "$@" 2>/dev/null | awk '/^Remv /{print $2}')" || true
-    grep -Eq "$CORE_RE" <<< "$removed"
-}
-
 wait_for_apt
-for meta in gnome gnome-core task-gnome-desktop task-kde-desktop kde-standard kde-plasma-desktop kde-full task-xfce-desktop task-cinnamon-desktop task-mate-desktop; do
-    pkg_installed "$meta" || continue
-    mapfile -t META_DEPS < <(
-        apt-cache depends "$meta" 2>/dev/null \
-        | awk '/(Depends|Recommends):/ && $2 !~ /^</ {gsub(/:.*/, "", $2); print $2}' \
-        | grep -Ev "$TO_REMOVE_RE" \
-        | sort -u || true
-    )
-    if [[ ${#META_DEPS[@]} -gt 0 ]]; then
-        mapfile -t INSTALLED_META_DEPS < <(
-            dpkg-query -W -f='${db:Status-Abbrev}\t${Package}\n' "${META_DEPS[@]}" 2>/dev/null \
-            | awk '$1 ~ /^ii/ {print $2}' || true
-        )
-        [[ ${#INSTALLED_META_DEPS[@]} -gt 0 ]] && sudo apt-mark manual "${INSTALLED_META_DEPS[@]}" >/dev/null || true
-    fi
-done
-for core in "${CORE_PKGS[@]}"; do
-    pkg_installed "$core" && sudo apt-mark manual "$core" >/dev/null || true
-done
 for pkg in "${TO_REMOVE[@]}"; do
     pkg_installed "$pkg" || continue
-    if would_remove_core purge -y "$pkg"; then
-        log_quiet "Pomijam usunięcie $pkg - pociągnęłoby kluczowe pakiety pulpitu." \
-                 "Skipping removal of $pkg - it would remove core desktop packages."
-        continue
-    fi
     apt_get purge -yq "$pkg" || true
 done
-if would_remove_core autoremove --purge -y; then
-    log_quiet "Pomijam autoremove - usunąłby kluczowe pakiety pulpitu." \
-             "Skipping autoremove - it would remove core desktop packages."
-else
-    apt_get autoremove --purge -yq || true
-fi
+apt_get autoremove --purge -yq || true
 
 if pkg_installed plasma-desktop || pkg_installed plasma-workspace; then
     mkdir -p ~/.config
