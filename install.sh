@@ -495,7 +495,7 @@ SYSTEM_PKGS=(
     gcc g++ clang llvm make cmake meson ninja-build just build-essential git
     dkms linux-headers-amd64 libelf-dev
     qt6-tools-dev ghostwriter qbittorrent gnome-disk-utility
-    zsh zsh-syntax-highlighting zsh-autosuggestions pkg-config
+    zsh zsh-syntax-highlighting zsh-autosuggestions pkg-config command-not-found apt-file
     cabextract unzip wget xz-utils winetricks wine wine64
     isenkram-cli firmware-linux-nonfree systemd-zram-generator
     virt-manager qemu-system qemu-utils libvirt-daemon-system libvirt-clients
@@ -1042,6 +1042,11 @@ sudo update-initramfs -u || true
 show_progress 11 $TOTAL_STEPS "$MSG_PHASE_3"
 
 sudo systemctl enable --now fstrim.timer || true
+if command -v update-command-not-found &>/dev/null; then
+    sudo update-command-not-found || true
+    echo 'APT::Periodic::Update-Package-Lists "1";' | sudo tee /etc/apt/apt.conf.d/99-update-package-lists >/dev/null || true
+    sudo systemctl enable --now apt-daily.timer || true
+fi
 sudo systemctl enable --now bluetooth || true
 echo "options btusb enable_autosuspend=0" | sudo tee /etc/modprobe.d/btusb.conf > /dev/null
 
@@ -1208,6 +1213,13 @@ if command -v zsh &>/dev/null; then
                 echo ""
                 echo "source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
                 echo "source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh"
+            } >> ~/.zshrc
+        fi
+
+        if ! grep -q "zsh_command_not_found" ~/.zshrc; then
+            {
+                echo ""
+                echo "source /etc/zsh_command_not_found"
             } >> ~/.zshrc
         fi
     fi
